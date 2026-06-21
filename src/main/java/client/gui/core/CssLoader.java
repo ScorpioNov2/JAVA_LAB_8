@@ -35,6 +35,7 @@ public final class CssLoader {
             "/main/resources/static/css/components/typography.css",
             "/main/resources/static/css/components/breadcrumb.css",
             "/main/resources/static/css/components/terminal.css",
+//            "/main/resources/static/css/components/dropdown-menu.css",
 
 //            Pages css
             "/main/resources/static/css/pages/data-table-page.css",
