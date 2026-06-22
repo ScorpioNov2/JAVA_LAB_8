@@ -4,27 +4,27 @@ import javafx.collections.ListChangeListener;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 import main.java.client.gui.components.animation.UiAnimation;
 import main.java.client.gui.components.button.ButtonSize;
 import main.java.client.gui.components.button.ButtonVariant;
 import main.java.client.gui.components.button.UiButton;
+import main.java.client.gui.components.checkbox.UiCheckbox;
 import main.java.client.gui.components.input.UiInputGroup;
 import main.java.client.gui.components.spinner.UiSpinner;
 import main.java.client.gui.core.Messages;
 import main.java.client.gui.integration.LLMGateWay;
 import main.java.client.gui.integration.LLMGatewayStream;
+import main.java.client.gui.integration.StreamingPreviewManager;
 import main.java.client.gui.layout.BasePage;
 
-public class BrowserPage extends BasePage {
+public class BrowserPage extends BasePage implements StreamingPreviewManager.IResultContainer {
     private UiInputGroup searchInput;
     private UiButton searchButton;
     private VBox resultContainer;
     private UiAnimation animationBox;
     private UiSpinner uiSpinner;
+    private UiCheckbox streamButton;
 
 
     public BrowserPage(LLMGateWay gateway, LLMGatewayStream llmGatewayStream) {
@@ -61,12 +61,14 @@ public class BrowserPage extends BasePage {
         searchInput = new UiInputGroup("Welcome to browser page...");
         HBox.setHgrow(searchInput.input(), Priority.ALWAYS);
 
-        searchButton = new UiButton("search", ButtonVariant.DEFAULT);
+        this.streamButton = new UiCheckbox("Stream");
+
+        this.searchButton = new UiButton("search", ButtonVariant.DEFAULT);
         searchButton.applySize(ButtonSize.DEFAULT);
 
         HBox searchBar = new HBox(20);
         HBox.setHgrow(searchInput, Priority.ALWAYS);
-        searchBar.getChildren().addAll(searchInput, searchButton);
+        searchBar.getChildren().addAll(searchInput, streamButton, searchButton);
         return searchBar;
     }
 
@@ -148,6 +150,10 @@ public class BrowserPage extends BasePage {
 
     public UiButton getSearchButton() {
         return this.searchButton;
+    }
+
+    public UiCheckbox getStreamButton() {
+        return this.streamButton;
     }
 
     public TextField getSearchInput() {
