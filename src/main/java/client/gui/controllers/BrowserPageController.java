@@ -1,16 +1,21 @@
 package main.java.client.gui.controllers;
 
 import javafx.application.Platform;
+import javafx.geometry.Pos;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.stage.Window;
 import main.java.client.gui.factory.UiComponentFactory;
 import main.java.client.gui.integration.LLMGateWay;
 import main.java.client.gui.integration.LLMGatewayStream;
+import main.java.client.gui.integration.StreamingPreviewManager;
 import main.java.client.gui.pages.dashboard.BrowserPage;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public class BrowserPageController {
@@ -19,6 +24,7 @@ public class BrowserPageController {
     private final BrowserPage view;
     private final LLMGateWay llmGateway;
     private final LLMGatewayStream streamGateway;
+    private boolean isStreaming = true;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     public BrowserPageController(LLMGateWay llmGateway, LLMGatewayStream streamGateway) {
@@ -33,7 +39,16 @@ public class BrowserPageController {
     }
 
     private void initEventHandlers() {
-        view.getSearchButton().setOnAction(event -> handleSearchAction());
+        this.isStreaming = view.getStreamButton().isSelected();
+        view.getStreamButton().setOnAction(e -> {
+            isStreaming = view.getStreamButton().isSelected();
+        });
+        view.getSearchButton().setOnAction(event -> handleSearchAction(isStreaming));
+        view.getSearchInput().setOnKeyPressed(event -> {
+            if (event.getCode() == javafx.scene.input.KeyCode.ENTER) {
+                handleSearchAction(isStreaming);
+            }
+        });
     }
 
 //    private void handleSearchAction() {
@@ -80,7 +95,7 @@ public class BrowserPageController {
 //        });
 //    }
 
-    // Streaming support
+    // Streaming ONLY
     private void handleSearchAction() {
         String query = view.getSearchInputText().trim();
         if (query.isEmpty()) return;
@@ -98,13 +113,15 @@ public class BrowserPageController {
         //    -fx-background-color: -fx-background-secondary → ClassCastException
         //
         // SAU: chỉ dùng properties JavaFX hiểu trực tiếp trong setStyle()
-        Label streamingLabel = new Label("●  Generating...");
-        streamingLabel.setWrapText(true);
-        streamingLabel.setOpacity(0.55);
-        streamingLabel.setStyle(
-                "-fx-font-size: 13px; -fx-padding: 8 12 8 12;"
-        );
-        streamingLabel.setMaxWidth(Double.MAX_VALUE);
+//        Label streamingLabel = new Label("●  Generating...");
+//        streamingLabel.setWrapText(true);
+//        streamingLabel.setOpacity(0.55);
+//        streamingLabel.setStyle(
+//                "-fx-font-size: 13px; -fx-padding: 8 12 8 12;"
+//        );
+//        streamingLabel.setMaxWidth(Double.MAX_VALUE);
+//        streamingLabel.setMaxWidth(Double.MAX_VALUE);
+        HBox streamingLabel = spinner("Generating...");
         view.addResultComponent(streamingLabel);
 
         // ── Background thread ─────────────────────────────────────────────────
@@ -113,9 +130,15 @@ public class BrowserPageController {
 
                 // onToken — update label live with each chunk
                 token -> Platform.runLater(() -> {
-                    String current = streamingLabel.getText();
-                    streamingLabel.setText(
-                            current.equals("●  Generating...") ? token : current + token
+//                    String current = streamingLabel.getText();
+//                    streamingLabel.setText(
+//                            current.equals("●  Generating...") ? token : current + token
+//                    );
+//                    streamingLabel.setOpacity(1.0);
+                    Label spinningLabel = (Label) streamingLabel.lookup(".spinning-label");
+                    String current = spinningLabel.getText();
+                    spinningLabel.setText(
+                            current.equals("Generating...") ? token : current + token
                     );
                     streamingLabel.setOpacity(1.0);
                 }),
@@ -135,11 +158,122 @@ public class BrowserPageController {
                     view.removeResultComponent(streamingLabel);
                     view.addResultComponent(UiComponentFactory.create(
                             buildAlertJson("Connection Error",
-                                    "Cannot connect to Python server. Is it running?", "ERROR"),
+                                    "Check connection to server!", "ERROR"),
                             null
                     ));
                 })
         ));
+
+//        Stream without rendering json
+//        StreamingPreviewManager preview = new StreamingPreviewManager(view, owner);
+//        executor.submit(() -> streamGateway.sendQuery(
+//                query,
+//                preview.onToken(),
+//                preview.onComplete(),
+//                preview.onError()));
+    }
+
+    private void handleSearchAction(boolean isStreaming) {
+        String query = view.getSearchInputText().trim();
+        if (query.isEmpty()) return;
+
+        System.out.println(isStreaming);
+
+        // 1. Hiển thị tin nhắn của người dùng ngay lập tức
+        view.addResultComponent(UiComponentFactory.create(
+                buildAlertJson("Message", query, "INFO"), null
+        ));
+        view.clearSearchInputText();
+
+        // Lấy window owner một lần duy nhất trên FX thread trước khi chạy bất đồng bộ
+        Window owner = view.getScene() != null ? view.getScene().getWindow() : null;
+
+        if (isStreaming) {
+            // =================================================================
+            // STREAM
+            // =================================================================
+            HBox streamingLabel = spinner("Generating...");
+            view.addResultComponent(streamingLabel);
+
+            executor.submit(() -> streamGateway.sendQuery(
+                    query,
+                    // onToken — update token to chunk
+                    token -> Platform.runLater(() -> {
+                        Label spinningLabel = (Label) streamingLabel.lookup(".spinning-label");
+                        if (spinningLabel != null) {
+                            String current = spinningLabel.getText();
+                            spinningLabel.setText(
+                                    current.equals("Generating...") ? token : current + token
+                            );
+                        }
+                        streamingLabel.setOpacity(1.0);
+                    }),
+                    // onComplete
+                    json -> Platform.runLater(() -> {
+                        view.removeResultComponent(streamingLabel);
+                        Region component = UiComponentFactory.create(json, owner);
+                        if (component != null) {
+                            view.addResultComponent(component);
+                        }
+                    }),
+                    // onError — remove placeholder and display error
+                    error -> Platform.runLater(() -> {
+                        view.removeResultComponent(streamingLabel);
+                        view.addResultComponent(UiComponentFactory.create(
+                                buildAlertJson("Connection Error", "Check connection to server!", "ERROR"),
+                                null
+                        ));
+                    })
+            ));
+
+        } else {
+            // =================================================================
+            // NO STREAM
+            // =================================================================
+            HBox loadingLabel = spinner("Thinking...");
+            view.addResultComponent(loadingLabel);
+
+            executor.submit(() -> {
+                try {
+                    // call Gateway no stream
+                    String json = llmGateway.sendQuery(query);
+
+                    Region component = UiComponentFactory.create(json, owner);
+                    Platform.runLater(() -> {
+                        view.removeResultComponent(loadingLabel); // Remove waiting label
+                        if (component != null) {
+                            view.addResultComponent(component);
+                        }
+                    });
+
+                } catch (Exception e) {
+                    logger.log(Level.SEVERE, "LLM Gateway error", e);
+                    Platform.runLater(() -> {
+                        view.removeResultComponent(loadingLabel);
+                        view.addResultComponent(UiComponentFactory.create(
+                                buildAlertJson("Connection Error", "Cannot reach Python LLM Gateway.", "ERROR"),
+                                null
+                        ));
+                    });
+                }
+            });
+        }
+    }
+
+    private HBox spinner(String message) {
+        HBox row = new HBox(8);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new javafx.geometry.Insets(8, 0, 0, 0));
+
+        ProgressIndicator pi = new ProgressIndicator(-1);
+        pi.setPrefSize(14, 14);
+
+        Label lbl = new Label(message);
+        lbl.getStyleClass().add("spinning-label");
+        lbl.setStyle("-fx-font-size: 12px; -fx-opacity: 0.45;");
+
+        row.getChildren().addAll(pi, lbl);
+        return row;
     }
 
     private String buildAlertJson(String title, String message, String variant) {

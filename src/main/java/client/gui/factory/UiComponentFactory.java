@@ -58,7 +58,7 @@ public class UiComponentFactory {
             System.getProperty("user.home")
     );
 
-    private UiComponentFactory() {}
+    public UiComponentFactory() {}
 
     // ─────────────────────────────────────────────────────────────────────────
     // Public entry point
@@ -696,7 +696,7 @@ public class UiComponentFactory {
      * Extracts a string field value from a flat JSON object.
      * Returns empty string if the field is missing or null.
      */
-    static String extractField(String json, String field) {
+    public static String extractField(String json, String field) {
         if (json == null || json.isBlank()) return "";
         String key = "\"" + field + "\"";
         int keyIdx = json.indexOf(key);
