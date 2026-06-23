@@ -22,7 +22,7 @@ public class BrowserPage extends BasePage implements StreamingPreviewManager.IRe
     private UiInputGroup searchInput;
     private UiButton searchButton;
     private VBox resultContainer;
-    private UiAnimation animationBox;
+//    private UiAnimation animationBox;
 //    private UiSpinner uiSpinner;
     private UiCheckbox streamButton;
 
@@ -33,12 +33,12 @@ public class BrowserPage extends BasePage implements StreamingPreviewManager.IRe
                 Messages.get(Messages.Key.PAGE_BROWSER_DESCRIPTION));
 
         // Create a standard String array with 36 slots
-        String[] animationIconPaths = new String[36];
-        for (int i = 1; i <= 36; i++) {
-            // Assign the path to the correct index (0 to 35)
-            animationIconPaths[i - 1] = "/main/resources/static/duck-ani/duck-ani" + i + ".png";
-        }
-        this.animationBox = new UiAnimation(32, 32, animationIconPaths);
+//        String[] animationIconPaths = new String[36];
+//        for (int i = 1; i <= 36; i++) {
+//            // Assign the path to the correct index (0 to 35)
+//            animationIconPaths[i - 1] = "/main/resources/static/duck-ani/duck-ani" + i + ".png";
+//        }
+//        this.animationBox = new UiAnimation(32, 32, animationIconPaths);
 //        this.uiSpinner = new UiSpinner();
         this.buildContent();
     }
@@ -49,7 +49,7 @@ public class BrowserPage extends BasePage implements StreamingPreviewManager.IRe
         this.getStyleClass().add("browser-page");
 //        this.getChildren().addAll(searchBar, searchBar, searchBar, searchBar, searchResultArea, animationBox);
 
-        resultContainer.getChildren().add(animationBox);
+//        resultContainer.getChildren().add(animationBox);
 
 //        StackPane page_wrapper = new StackPane();
 //        page_wrapper.getChildren().addAll(searchResultArea);
