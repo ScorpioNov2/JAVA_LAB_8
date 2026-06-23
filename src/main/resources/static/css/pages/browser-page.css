@@ -1,5 +1,8 @@
-/* Style the ScrollPane viewport */
+.page.browser-page .search-bar {
+    -fx-alignment: CENTER;
+}
 
+/* Style the ScrollPane viewport */
 .page.browser-page .search-result-area {
    -fx-background: transparent;
    -fx-background-color: transparent;

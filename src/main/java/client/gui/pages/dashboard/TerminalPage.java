@@ -39,6 +39,7 @@ public class TerminalPage extends BasePage {
 //        terminalWrapper.setPrefHeight(Double.MAX_VALUE);
 //        Use Region.USE_COMPUTED_SIZE: If you want the terminal to shrink when space is constrained, set its size constraints back to the default Region values:
         terminalWrapper.setMaxHeight(Region.USE_COMPUTED_SIZE);
+        terminalWrapper.setMinHeight(590);
 //        Add Resizing Constraints: If your terminal doesn't fill the wrapper correctly, enforce horizontal expansion using the StackPane constraints:
 //        StackPane.setAlignment(terminal, Pos.BOTTOM_LEFT); // Or Pos.CENTER
 

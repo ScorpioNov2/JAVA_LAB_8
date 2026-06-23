@@ -23,7 +23,7 @@ public class BrowserPage extends BasePage implements StreamingPreviewManager.IRe
     private UiButton searchButton;
     private VBox resultContainer;
     private UiAnimation animationBox;
-    private UiSpinner uiSpinner;
+//    private UiSpinner uiSpinner;
     private UiCheckbox streamButton;
 
 
@@ -39,7 +39,7 @@ public class BrowserPage extends BasePage implements StreamingPreviewManager.IRe
             animationIconPaths[i - 1] = "/main/resources/static/duck-ani/duck-ani" + i + ".png";
         }
         this.animationBox = new UiAnimation(32, 32, animationIconPaths);
-        this.uiSpinner = new UiSpinner();
+//        this.uiSpinner = new UiSpinner();
         this.buildContent();
     }
 
@@ -47,12 +47,12 @@ public class BrowserPage extends BasePage implements StreamingPreviewManager.IRe
         HBox searchBar = this.buildSearchBar();
         ScrollPane searchResultArea = this.buildSearchResultArea();
         this.getStyleClass().add("browser-page");
-//        this.getChildren().addAll(searchBar, searchBar, searchBar, searchBar, searchResultArea, animationBox, uiSpinner);
+//        this.getChildren().addAll(searchBar, searchBar, searchBar, searchBar, searchResultArea, animationBox);
 
-        StackPane page_wrapper = new StackPane();
         resultContainer.getChildren().add(animationBox);
 
-        page_wrapper.getChildren().addAll(searchResultArea, uiSpinner);
+//        StackPane page_wrapper = new StackPane();
+//        page_wrapper.getChildren().addAll(searchResultArea);
 
         this.getChildren().addAll(searchBar, searchResultArea);
     }
@@ -62,6 +62,7 @@ public class BrowserPage extends BasePage implements StreamingPreviewManager.IRe
         HBox.setHgrow(searchInput.input(), Priority.ALWAYS);
 
         this.streamButton = new UiCheckbox("Stream");
+        streamButton.getStyleClass().add("stream-button");
 
         this.searchButton = new UiButton("search", ButtonVariant.DEFAULT);
         searchButton.applySize(ButtonSize.DEFAULT);
@@ -69,6 +70,7 @@ public class BrowserPage extends BasePage implements StreamingPreviewManager.IRe
         HBox searchBar = new HBox(20);
         HBox.setHgrow(searchInput, Priority.ALWAYS);
         searchBar.getChildren().addAll(searchInput, streamButton, searchButton);
+        searchBar.getStyleClass().add("search-bar");
         return searchBar;
     }
 
