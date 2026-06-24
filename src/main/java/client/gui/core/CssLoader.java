@@ -44,6 +44,7 @@ public final class CssLoader {
             "/main/resources/static/css/pages/visualization-page.css",
             "/main/resources/static/css/pages/show-case-page.css",
             "/main/resources/static/css/pages/browser-page.css",
+            "/main/resources/static/css/pages/film-page.css",
             "/main/resources/static/css/pages/terminal-page.css"
 
 //            ... update here if add more style in future!

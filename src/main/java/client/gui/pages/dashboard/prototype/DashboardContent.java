@@ -5,6 +5,7 @@ import main.java.client.gui.components.empty.UiEmpty;
 import main.java.client.gui.integration.Lab7CommandGateway;
 import main.java.client.gui.model.HumanBeingUiModel;
 import main.java.client.gui.mockup.HumanBeingFormDialog;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -12,6 +13,9 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 
 import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 public class DashboardContent extends BorderPane {
     private final String currentUser;
@@ -26,6 +30,16 @@ public class DashboardContent extends BorderPane {
 
     private List<HumanBeingUiModel> items = List.of();
     private DashboardSection currentSection = DashboardSection.COLLECTION;
+
+    // фоновый опрос коллекции: раз в 3 сек тянет свежие данные с сервера
+    private final ScheduledExecutorService autoRefreshExecutor =
+            Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "dashboard-auto-refresh");
+                t.setDaemon(true);
+                return t;
+            });
+    private static final long AUTO_REFRESH_INTERVAL_SEC = 3;
+    private volatile boolean autoRefreshRunning = true;
 
     public DashboardContent(String currentUser, Lab7CommandGateway gateway) {
         this.currentUser = currentUser == null || currentUser.isBlank() ? "demo_user" : currentUser;
@@ -42,6 +56,12 @@ public class DashboardContent extends BorderPane {
 
         refreshData("Данные загружены из gateway");
         showSection(DashboardSection.COLLECTION);
+
+        // запускаем автообновление; при logout дашборд уходит со сцены — поток гаснет сам
+        startAutoRefresh();
+        sceneProperty().addListener((obs, oldScene, newScene) -> {
+            if (newScene == null) dispose();
+        });
     }
 
     public void setStatus(String status) {
@@ -86,6 +106,10 @@ public class DashboardContent extends BorderPane {
         });
 
         commandBar.bindSelection(tablePanel.dataTable().table().getSelectionModel().selectedItemProperty());
+        // кнопка удаления активна, если выбран хотя бы один объект
+        commandBar.bindDeleteToSelectionSize(
+                javafx.beans.binding.Bindings.size(tablePanel.dataTable().table().getSelectionModel().getSelectedItems())
+        );
     }
 
     private void configureSecondaryPanels() {
@@ -179,16 +203,29 @@ public class DashboardContent extends BorderPane {
     }
 
     private void deleteSelected() {
-        HumanBeingUiModel selected = tablePanel.getSelectedItem();
-        if (selected == null) return;
+        // берём все выбранные строки, а не только одну
+        List<HumanBeingUiModel> selectedItems = tablePanel.dataTable().getSelectedItems();
+        if (selectedItems == null || selectedItems.isEmpty()) return;
 
-        if (!selected.ownerLogin().equals(currentUser)) {
-            setStatus("Нельзя удалить объект другого пользователя: owner=" + selected.ownerLogin());
-            return;
+        int deleted = 0;
+        int skipped = 0;
+        for (HumanBeingUiModel item : selectedItems) {
+            // чужие объекты удалять нельзя — пропускаем
+            if (!item.ownerLogin().equals(currentUser)) {
+                skipped++;
+                continue;
+            }
+            if (gateway.removeById(item.id())) {
+                deleted++;
+            }
         }
 
-        boolean removed = gateway.removeById(selected.id());
-        refreshData(removed ? "Объект удалён: id=" + selected.id() : "Объект не был удалён");
+        StringBuilder status = new StringBuilder();
+        status.append("Удалено объектов: ").append(deleted);
+        if (skipped > 0) {
+            status.append(", пропущено (чужие): ").append(skipped);
+        }
+        refreshData(status.toString());
     }
 
     private void removeGreaterSelected() {
@@ -209,6 +246,56 @@ public class DashboardContent extends BorderPane {
 
     private long nextId() {
         return items.stream().mapToLong(HumanBeingUiModel::id).max().orElse(0) + 1;
+    }
+
+    // фоновый поток: дёргаем gateway.show() НЕ в FX-потоке, раз в 3 секунды
+    private void startAutoRefresh() {
+        autoRefreshExecutor.scheduleAtFixedRate(() -> {
+            if (!autoRefreshRunning) return;
+            try {
+                List<HumanBeingUiModel> fresh = gateway.show();
+                if (!autoRefreshRunning) return;
+                // UI трогаем только через runLater — иначе упадёт
+                Platform.runLater(() -> applyAutoRefreshedItems(fresh));
+            } catch (Exception e) {
+                // Игнорируем ошибку сети: повторная попытка будет выполнена через 3 секунды
+            }
+        }, AUTO_REFRESH_INTERVAL_SEC, AUTO_REFRESH_INTERVAL_SEC, TimeUnit.SECONDS);
+    }
+
+    // применяем свежие данные в FX-потоке, но выделение не сбрасываем
+    private void applyAutoRefreshedItems(List<HumanBeingUiModel> fresh) {
+        if (!autoRefreshRunning) return;
+
+        HumanBeingUiModel selected = tablePanel.getSelectedItem();
+        long selectedId = selected == null ? -1L : selected.id();
+
+        items = fresh == null ? List.of() : fresh;
+        tablePanel.setItems(items);
+        visualizationPanel.setItems(items);
+
+        // если объект ещё жив — возвращаем выделение в таблице и на канвасе
+        if (selectedId > 0) {
+            HumanBeingUiModel stillThere = items.stream()
+                    .filter(h -> h.id() == selectedId)
+                    .findFirst()
+                    .orElse(null);
+            if (stillThere != null) {
+                tablePanel.select(stillThere);
+                visualizationPanel.setSelectedObject(stillThere);
+            }
+        }
+    }
+
+    // гасим фоновый поток при логауте/закрытии дашборда
+    public void dispose() {
+        autoRefreshRunning = false;
+        autoRefreshExecutor.shutdownNow();
+        try {
+            autoRefreshExecutor.awaitTermination(1, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private enum CommandMode {

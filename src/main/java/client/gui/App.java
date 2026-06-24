@@ -9,7 +9,7 @@
 //import javafx.scene.layout.StackPane;
 //import javafx.stage.Stage;
 //
-///**
+/// **
 // * Main entry point of the JavaFX application.
 // * Responsibilities:
 // * - Create Stage and Scene
@@ -91,6 +91,7 @@ public class App extends Application {
         });
         stage.show();
     }
+
     /**
      * Tries to connect to the real main.java.server.
      * If it fails -> alerts the user and falls back to Mock.
@@ -107,11 +108,7 @@ public class App extends Application {
                 Alert alert = new Alert(Alert.AlertType.WARNING);
                 alert.setTitle("Сервер недоступен");
                 alert.setHeaderText("Нет соединения с сервером");
-                alert.setContentText(
-                        "Приложение запущено в демо-режиме.\n" +
-                                "Данные не сохраняются.\n\n" +
-                                "Причина: " + e.getMessage()
-                );
+                alert.setContentText("Приложение запущено в демо-режиме.\n" + "Данные не сохраняются.\n\n" + "Причина: " + e.getMessage());
                 alert.showAndWait();
             });
 
@@ -131,11 +128,7 @@ public class App extends Application {
                 Alert alert = new Alert(Alert.AlertType.WARNING);
                 alert.setTitle("Сервер недоступен");
                 alert.setHeaderText("Нет соединения с сервером");
-                alert.setContentText(
-                        "Приложение запущено в демо-режиме.\n" +
-                                "Данные не сохраняются.\n\n" +
-                                "Причина: " + e.getMessage()
-                );
+                alert.setContentText("Приложение запущено в демо-режиме.\n" + "Данные не сохраняются.\n\n" + "Причина: " + e.getMessage());
                 alert.showAndWait();
             });
 
@@ -155,11 +148,7 @@ public class App extends Application {
                 Alert alert = new Alert(Alert.AlertType.WARNING);
                 alert.setTitle("Сервер недоступен");
                 alert.setHeaderText("Нет соединения с сервером");
-                alert.setContentText(
-                        "Приложение запущено в демо-режиме.\n" +
-                                "Данные не сохраняются.\n\n" +
-                                "Причина: " + e.getMessage()
-                );
+                alert.setContentText("Приложение запущено в демо-режиме.\n" + "Данные не сохраняются.\n\n" + "Причина: " + e.getMessage());
                 alert.showAndWait();
             });
 
@@ -171,18 +160,3 @@ public class App extends Application {
         launch(args);
     }
 }
-
-
-// [Operating System (Windows/macOS/Linux)]
-//        │
-//        ▼
-//        ┌────────────────────────────────────────────────────────┐
-//        │ Root Java Process ──────► Managed by System.exit(0)    │
-//        │                                                        │
-//        │   ├── JavaFX UI Thread ──► Managed by Platform.exit()  │
-//        │   │     ├── Main Window                                │
-//        │   │     └── Sub Window                                 │
-//        │   │                                                    │
-//        │   ├── Background Thread 1 (Database Connection)        │
-//        │   └── Background Thread 2 (Infinite loops, Timers)     │
-//        └────────────────────────────────────────────────────────┘
