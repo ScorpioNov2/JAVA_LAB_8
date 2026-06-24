@@ -22,7 +22,7 @@ public class BrowserPage extends BasePage implements StreamingPreviewManager.IRe
     private UiInputGroup searchInput;
     private UiButton searchButton;
     private VBox resultContainer;
-//    private UiAnimation animationBox;
+    //    private UiAnimation animationBox;
 //    private UiSpinner uiSpinner;
     private UiCheckbox streamButton;
 

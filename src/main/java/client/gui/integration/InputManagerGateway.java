@@ -29,15 +29,15 @@ import java.util.Scanner;
 
 *   Clear separation of concerns:
 
-*   InputManager.handleCommand() ← main gateway, used for commands that do not require stdin from the GUI:
+*   InputManager.handleCommand() = main gateway, used for commands that do not require stdin from the GUI:
 *   show, info, removeById, removeGreater, clear
 
-*   reqSender.sendRequest() ← direct bypass, used when the GUI already has the data ready:
+*   reqSender.sendRequest() = direct bypass, used when the GUI already has the data ready:
 *   login, register, add, update, addIfMax, addIfMin
-*   (these commands in InputManager read from Scanner — unusable in GUI)
+*   (these commands in InputManager read from Scanner -- unusable in GUI)
 
 *   Flow:
-*   [UI] → Lab7CommandGateway → InputManagerGateway → InputManager / RequestSender → Server
+*   [UI] -> Lab7CommandGateway -> InputManagerGateway -> InputManager / RequestSender -> Server
 */
 public class InputManagerGateway implements Lab7CommandGateway {
 
@@ -269,8 +269,41 @@ public class InputManagerGateway implements Lab7CommandGateway {
         }
     }
 
+    // выполняем произвольную команду через InputManager — те команды, что не читают stdin
+    @Override
+    public CommandResult executeRawCommand(String command) {
+        if (command == null || command.isBlank()) {
+            return CommandResult.fail("Пустая команда");
+        }
+
+        // команды, требующие ввода объекта через Scanner, намертво вешают фоновый поток
+        // — перехватываем их до InputManager и просим юзера пользоваться GUI
+        String cmdName = command.trim().split("\\s+")[0].toLowerCase();
+        if (cmdName.equals("add") || cmdName.equals("update")
+                || cmdName.equals("add_if_max") || cmdName.equals("add_if_min")) {
+            return CommandResult.fail(
+                    "Эта команда требует ввода объекта. Пожалуйста, используйте кнопки графического интерфейса (GUI)."
+            );
+        }
+
+        try {
+            Response resp = inputManager.handleCommand(command);
+            if (resp == null) {
+                return CommandResult.fail("Нет ответа от сервера");
+            }
+            return new CommandResult(
+                    resp.getMessage() == null ? "" : resp.getMessage(),
+                    resp.isSuccess()
+            );
+        } catch (IOException e) {
+            return CommandResult.fail("Ошибка соединения с сервером: " + e.getMessage());
+        } catch (Exception e) {
+            return CommandResult.fail("Ошибка выполнения команды: " + e.getMessage());
+        }
+    }
+
     // -
-    // MAPPING: HumanBeingUiModel → HumanBeing (domain)
+    // MAPPING: HumanBeingUiModel -> HumanBeing (domain)
     // -
 
     private HumanBeing toDomain(HumanBeingUiModel m) {
@@ -280,7 +313,7 @@ public class InputManagerGateway implements Lab7CommandGateway {
                 m.realHero(),
                 m.hasToothpick(),
                 m.impactSpeed(),
-                "", // soundtrackName — UI doesn't have this field
+                "Default Track", // soundtrackName — поля в UI нет, ставим значение по умолчанию, иначе сервер отбивает объект
                 (int) m.minutesOfWaiting(), // domain uses int, UI uses long
                 toWeaponDomain(m.weaponType()),
                 new Car(m.car().cool()) // Car domain only has cool, no name
@@ -288,7 +321,7 @@ public class InputManagerGateway implements Lab7CommandGateway {
     }
 
     // -
-    // MAPPING: HumanBeing (domain) → HumanBeingUiModel
+    // MAPPING: HumanBeing (domain) -> HumanBeingUiModel
     // -
 
     private HumanBeingUiModel toUiModel(HumanBeing hb) {
@@ -307,7 +340,8 @@ public class InputManagerGateway implements Lab7CommandGateway {
             hb.getMinutesOfWaiting(),
             toWeaponUi(hb.getWeaponType()),
             new CarUiModel("", domainCar != null && domainCar.isCool()),
-            currentUser != null ? currentUser : "unknown"
+            // берём реальное имя владельца из джоина, а не numeric user_id
+            hb.getOwnerLogin() != null ? hb.getOwnerLogin() : "unknown"
         );
     }
 
