@@ -216,7 +216,7 @@
     -fx-font-weight: bold;
     -fx-text-overrun: ellipsis;
     -fx-wrap-text: false;
-    -fx-max-width: 170px;
+    -fx-max-width: 300px;
     -fx-text-alignment: center;
 }
 

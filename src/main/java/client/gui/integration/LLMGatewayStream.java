@@ -14,7 +14,7 @@ public class LLMGatewayStream {
 
     private static final Logger logger = Logger.getLogger(LLMGatewayStream.class.getName());
 
-    private static final String STREAM_URL = "http://127.0.0.1:5173/api/stream";
+    private static final String STREAM_URL = "http://127.0.0.1:8000/api/stream";
     private static final int CONNECT_TIMEOUT_MS = 10_000;
     private static final int READ_TIMEOUT_MS = 60_000;
     private static final String DONE_SIGNAL = "[DONE]";

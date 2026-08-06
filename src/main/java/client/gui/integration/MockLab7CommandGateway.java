@@ -109,10 +109,16 @@ public class MockLab7CommandGateway implements Lab7CommandGateway {
         String[] parts = command.trim().split("\\s+", 2);
         String cmd = parts[0];
         return switch (cmd) {
-            case "show" -> CommandResult.ok(items.stream()
-                    .map(h -> "id=" + h.id() + " name=" + h.name() + " owner=" + h.ownerLogin())
-                    .reduce((a, b) -> a + "\n" + b)
-                    .orElse("Коллекция пуста"));
+//            case "show" -> CommandResult.ok(items.stream()
+//                    .map(h -> "id=" + h.id() + " name=" + h.name() + " owner=" + h.ownerLogin())
+//                    .reduce((a, b) -> a + "\n" + b)
+//                    .orElse("Коллекция пуста"));
+            case "show" -> {
+                String result = items.stream()
+                        .map(h -> "\nid=" + h.id() + " name=" + h.name() + " owner=" + h.ownerLogin())
+                        .collect(java.util.stream.Collectors.joining(""));
+                yield CommandResult.ok(result.isEmpty() ? "Коллекция пуста" : result);
+            }
             case "info" -> CommandResult.ok(info());
             case "help" -> CommandResult.ok("Доступные команды: show, info, help, add, update, remove_by_id, clear, exit");
             case "clear" -> {

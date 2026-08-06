@@ -125,9 +125,9 @@ public class AppRouter {
     // ========================================
 
     private void showPrototype() {
-        currentShell.setContent(
-                new PrototypePage(currentShell.getCurrentUser(), gateway, this::showLogin)
-        );
+        PrototypePage prototypePage = new PrototypePage(currentShell.getCurrentUser(), gateway, this::showLogin);
+//        prototypePage.setOnChange(...)
+        currentShell.setContent(prototypePage);
     }
 
     private void showComponentShowcase() {

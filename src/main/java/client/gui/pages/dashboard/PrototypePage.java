@@ -10,6 +10,7 @@ import main.java.client.gui.mockup.MainPrototypeView;
  * Wraps the MainPrototypeView inside a BasePage layout.
  */
 public class PrototypePage extends BasePage {
+    private final Runnable langHandler = this::refreshLanguage;
 
     public PrototypePage(String currentUser, Lab7CommandGateway gateway, Runnable logout) {
         super(
@@ -20,5 +21,16 @@ public class PrototypePage extends BasePage {
         MainPrototypeView prototypeView = new MainPrototypeView(currentUser, gateway, logout);
         this.getChildren().add(prototypeView);
         setVGrow(prototypeView);
+    }
+
+    // обновляем текст боковой панели и футера при смене языка
+    public void refreshLanguage() {
+//        topBar.refreshLanguage();
+        if (titleLabel != null) {
+            titleLabel.setText(Messages.get(Messages.Key.PAGE_PROTOTYPE_TITLE));
+        }
+        if (descriptionLabel != null) {
+            descriptionLabel.setText(Messages.get(Messages.Key.PAGE_PROTOTYPE_DESCRIPTION));
+        }
     }
 }
